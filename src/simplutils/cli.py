@@ -19,7 +19,10 @@ class _Parser(argparse.ArgumentParser):
     """Friendlier errors: suggest the closest command/choice instead of dumping a huge list."""
 
     def error(self, message: str):
-        m = re.search(r"invalid choice: '?(.*?)'? \(choose from (.*)\)", message)
+        m = re.search(
+            r"invalid choice: '?(.*?)'?(?:, maybe you meant .*?)? \(choose from (.*)\)",
+            message,
+        )
         if m:
             bad = m.group(1)
             choices = [c.strip().strip("'") for c in m.group(2).split(",")]

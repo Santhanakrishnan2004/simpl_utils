@@ -5,15 +5,20 @@ regex, diff, PDF and image tools, QR codes, and PII redaction.
 Use it as a **Python library**, a **command-line tool**, a **step-by-step menu** (nothing to
 memorize), or a **local web page**.
 
-Everything runs **offline on your own machine**. Nothing you process is uploaded anywhere, which
-matters when the text contains tokens, passwords, or customer data.
+Most utilities run **offline on your own machine**. The AI tools make a request only when you run
+one: they use local Ollama by default, or send the text to the remote endpoint you select.
 
-- 50 tools in 15 groups
-- Zero required dependencies (image/PDF/YAML/QR/UI features are optional extras)
+- 53 tools in 16 groups
+- Zero required dependencies (AI uses Python's standard library; image/PDF/YAML/QR/UI features are optional extras)
 - Friendly errors, typo suggestions, and a privacy-respecting log
 
 After the first PyPI release, install it with `python -m pip install simplutils`. See
 [PUBLISHING.md](PUBLISHING.md) to publish the source on GitHub and release the package to PyPI.
+
+This README includes a quick command example for every current utility. More detailed guides are
+planned for [simplutils.santhanakrishnan.dev](https://simplutils.santhanakrishnan.dev) (coming soon).
+AI/LLM tools include summarization, JSON extraction, and classification. Each has examples and
+provider/privacy notes below; the planned docs site will add more detailed guides.
 
 ---
 
@@ -48,7 +53,7 @@ Pick only what you need:
 
 | Command | Adds | Needed for |
 |---|---|---|
-| `pip install simplutils` | nothing extra | encoding, hashing, JSON, JWT, regex, diff, CSV, time, PII, generators |
+| `pip install simplutils` | nothing extra | encoding, hashing, JSON, JWT, regex, diff, CSV, time, PII, generators, and AI tools (with a configured provider) |
 | `pip install "simplutils[files]"` | Pillow, pypdf | image tools and PDF tools |
 | `pip install "simplutils[extras]"` | PyYAML, segno | JSON ↔ YAML and QR codes |
 | `pip install "simplutils[ui]"` | NiceGUI | the local web page (`simplutils ui`) |
@@ -204,8 +209,70 @@ simplutils: error: unknown choice 'b64encode'. Did you mean: b64-encode, b64-dec
 
 ## 5. Tool reference with examples
 
-All examples below were run for real. Every tool can also be called from Python
+Examples for the existing tools were run for real; quick-reference commands use sample filenames
+that you can replace with your own. AI examples require a configured provider. Every tool can also be called from Python
 ([section 7](#7-using-it-as-a-python-library)).
+
+### Quick example for every command
+
+These are short starting points for all 53 commands. Replace sample filenames with your own.
+Some commands need optional extras; the relevant sections below identify them.
+
+| Utility | Example |
+|---|---|
+| `json-to-yaml` | `simplutils json-to-yaml -f config.json` |
+| `yaml-to-json` | `simplutils yaml-to-json -f config.yaml` |
+| `json-to-csv` | `simplutils json-to-csv -f users.json -o users.csv` |
+| `csv-to-json` | `simplutils csv-to-json -f people.csv --infer-types` |
+| `diff` | `simplutils diff before.txt after.txt` |
+| `json-diff` | `simplutils json-diff before.json after.json` |
+| `b64-encode` | `simplutils b64-encode "hello"` |
+| `b64-decode` | `simplutils b64-decode "aGVsbG8="` |
+| `url-encode` | `simplutils url-encode "hello world"` |
+| `url-decode` | `simplutils url-decode "hello%20world"` |
+| `hex-encode` | `simplutils hex-encode "hello"` |
+| `hex-decode` | `simplutils hex-decode 68656c6c6f` |
+| `html-escape` | `simplutils html-escape "<p>Tom & Jerry</p>"` |
+| `html-unescape` | `simplutils html-unescape "&lt;p&gt;Hello&lt;/p&gt;"` |
+| `pdf-to-b64` | `simplutils pdf-to-b64 report.pdf -o report.txt` |
+| `b64-to-pdf` | `simplutils b64-to-pdf -f report.txt -o copy.pdf` |
+| `image-to-b64` | `simplutils image-to-b64 logo.png --data-uri` |
+| `b64-to-image` | `simplutils b64-to-image -f logo.txt -o copy.png` |
+| `uuid` | `simplutils uuid --count 3` |
+| `random-text` | `simplutils random-text --length 16 --charset hex` |
+| `password` | `simplutils password --length 20 --no-symbols` |
+| `hash` | `simplutils hash "hello" --algo sha256` |
+| `hmac` | `simplutils hmac "message" --key "your-key"` |
+| `image-convert` | `simplutils image-convert photo.png --to webp -o photo.webp` |
+| `image-resize` | `simplutils image-resize photo.png --width 800 -o small.png` |
+| `image-compress` | `simplutils image-compress photo.jpg --quality 60 -o small.jpg` |
+| `image-info` | `simplutils image-info photo.png` |
+| `image-to-pdf` | `simplutils image-to-pdf page1.jpg page2.jpg -o pages.pdf` |
+| `json-format` | `simplutils json-format -f config.json` |
+| `json-minify` | `simplutils json-minify -f config.json` |
+| `jwt-decode` | `simplutils jwt-decode "<header>.<payload>.<signature>"` |
+| `map-search` | `simplutils map-search -f users.json --query email` |
+| `pdf-merge` | `simplutils pdf-merge cover.pdf report.pdf -o combined.pdf` |
+| `pdf-extract` | `simplutils pdf-extract report.pdf --pages 1-3 -o excerpt.pdf` |
+| `pdf-split` | `simplutils pdf-split report.pdf -o pages.zip` |
+| `pdf-text` | `simplutils pdf-text report.pdf` |
+| `pdf-info` | `simplutils pdf-info report.pdf` |
+| `pii-redact` | `simplutils pii-redact -f server.log -o clean.log` |
+| `pii-scan` | `simplutils pii-scan -f server.log` |
+| `pii-types` | `simplutils pii-types` |
+| `qr-generate` | `simplutils qr-generate "https://example.com" -o qr.png` |
+| `qr-text` | `simplutils qr-text "https://example.com"` |
+| `regex-test` | `simplutils regex-test "order 123" --pattern "\d+"` |
+| `regex-replace` | `simplutils regex-replace "order 123" --pattern "\d+" --replacement "NUMBER"` |
+| `case-convert` | `simplutils case-convert "hello world" --style snake` |
+| `slugify` | `simplutils slugify "Hello, World!"` |
+| `count` | `simplutils count "one two three"` |
+| `ts-to-date` | `simplutils ts-to-date 1700000000` |
+| `date-to-ts` | `simplutils date-to-ts "2026-01-31 14:30"` |
+| `now` | `simplutils now` |
+| `ai-summarize` | `simplutils ai-summarize -f article.txt --style bullets` |
+| `ai-extract-json` | `simplutils ai-extract-json -f invoice.txt --fields vendor,total,date` |
+| `ai-classify` | `simplutils ai-classify -f feedback.txt --labels positive,neutral,negative` |
 
 ### Encoding (8 tools)
 
@@ -574,6 +641,69 @@ $ simplutils map-search -f users.json --action tally --query city
 
 ---
 
+### AI / LLM utilities (3 tools)
+
+These tools use Python's standard library for HTTP, so no extra package is needed. They do not run
+automatically: the default provider is a local Ollama server at `http://localhost:11434`, using
+model `llama3.2`.
+
+Install and start Ollama, then download the default model:
+
+```bash
+ollama pull llama3.2
+```
+
+Summarize a document, choose a style, extract named fields as JSON, or classify text into your own
+labels:
+
+```bash
+simplutils ai-summarize -f article.txt --style bullets
+simplutils ai-summarize "A short passage to summarize." --style brief
+simplutils ai-extract-json -f invoice.txt --fields vendor,total,date
+simplutils ai-classify -f feedback.txt --labels positive,neutral,negative
+```
+
+To use OpenAI or another OpenAI-compatible chat-completions service, set the API key in the
+environment and choose a model. Do not put keys directly in command arguments:
+
+```powershell
+$env:SIMPLUTILS_AI_API_KEY = "your-api-key"
+simplutils ai-summarize -f article.txt --provider openai --model gpt-4o-mini
+```
+
+```bash
+export SIMPLUTILS_AI_API_KEY="your-api-key"
+simplutils ai-summarize -f article.txt --provider openai --model gpt-4o-mini
+```
+
+For OpenAI-compatible servers (including local servers), configure the API root with
+`SIMPLUTILS_AI_BASE_URL`, or pass `--base-url`. `SIMPLUTILS_AI_MODEL` can supply a default model;
+`--model` overrides it. The provider can also be set per command with `--provider ollama` or
+`--provider openai`. Requests have a 60-second default timeout (adjust with `--timeout`) and limit
+the generated output with `--max-tokens`.
+
+| Tool | Behavior |
+|---|---|
+| `ai-summarize` | `--style brief\|bullets\|detailed` controls the summary format |
+| `ai-extract-json` | `--fields name,email,amount` asks for exactly those JSON keys; invalid JSON or unexpected keys are reported as errors |
+| `ai-classify` | `--labels positive,neutral,negative` restricts the result to one of the supplied labels |
+
+These are model-generated results, not guaranteed facts. Review output before relying on it.
+Choosing `--provider openai` sends the input text to that remote service; check its data-handling
+terms first. The default Ollama endpoint is local; a custom `--base-url` can send it elsewhere.
+The tool logs record metadata such as input size, not prompt or response contents. For sensitive text, consider
+`pii-scan` and `pii-redact` first, and review the redacted result before sending it.
+
+The same functions are available from Python:
+
+```python
+eu.ai_summarize("Long text to summarize.", style="brief")
+eu.ai_extract_json("Ada is 37.", fields="name,age")
+eu.ai_classify("I loved the service.", labels="positive,neutral,negative")
+```
+
+---
+
 ## 6. Recipes (real-world workflows)
 
 **Clean a log before pasting it into a chat, ticket, or AI assistant**
@@ -725,8 +855,9 @@ live; options appear as drop-downs and switches. File tools have an upload box (
 preview), multi-file tools take several uploads in order, and tools that make files show a
 **Download file** button. There is a dark-mode toggle.
 
-It runs a small server **on your own machine only**: nothing is hosted, and nothing leaves your
-computer. Use the search box at the top of the sidebar to find any tool.
+It runs a small server **on your own machine only**: nothing is hosted. Regular tools process data
+locally; AI tools follow the provider and endpoint you select, as described in the AI section.
+Use the search box at the top of the sidebar to find any tool.
 
 ---
 
@@ -840,8 +971,9 @@ text layer to extract; OCR is not included.
 **Where did my output file go?** Next to where you ran the command. Tools that make files print
 `saved N bytes to <path>`. Use `-o path` to choose.
 
-**Is anything sent over the network?** No. All processing is local. (`pip install` itself
-downloads packages, of course; the tools do not.)
+**Is anything sent over the network?** Regular tools process data locally. AI tools only make a
+request when invoked: Ollama defaults to a local endpoint; the OpenAI-compatible provider sends
+the input text to the endpoint you configure. `pip install` also downloads packages.
 
 **Can I run it from a script or CI?** Yes. Use the exit codes in section 4, or the Python library.
 

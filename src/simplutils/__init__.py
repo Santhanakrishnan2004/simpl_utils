@@ -8,6 +8,7 @@ from .registry import TOOLS, FileResult, Tool, ToolError, groups, load_all
 
 load_all()
 
+from .tools.ai import ai_classify, ai_extract_json, ai_summarize  # noqa: E402
 from .tools.encoding import (  # noqa: E402
     b64_decode, b64_encode, hex_decode, hex_encode,
     html_escape, html_unescape, url_decode, url_encode,
