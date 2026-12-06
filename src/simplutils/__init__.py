@@ -31,4 +31,4 @@ from .tools.jwt import jwt_decode  # noqa: E402
 from .tools.text import case_convert, count, slugify  # noqa: E402
 from .tools.timetools import date_to_ts, now, ts_to_date  # noqa: E402
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"

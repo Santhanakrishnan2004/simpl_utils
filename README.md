@@ -12,6 +12,9 @@ one: they use local Ollama by default, or send the text to the remote endpoint y
 - Zero required dependencies (AI uses Python's standard library; image/PDF/YAML/QR/UI features are optional extras)
 - Friendly errors, typo suggestions, and a privacy-respecting log
 
+**Current PyPI release:** `0.1.0` · **Next package version:** `0.1.1` (UI improvements; not yet
+published).
+
 Install the current release with `python -m pip install simplutils`. Browse the
 [simplutils documentation site](https://simplutils.santhanakrishnan.dev) for the full tool catalog,
 copy-ready CLI and Python examples, and interactive browser demos.
@@ -849,14 +852,18 @@ simplutils ui --port 9000         # another port
 simplutils ui --no-browser        # don't open a browser window
 ```
 
-A searchable sidebar lists every tool. Type or paste into the input box and the result updates
-live; options appear as drop-downs and switches. File tools have an upload box (with an image
-preview), multi-file tools take several uploads in order, and tools that make files show a
-**Download file** button. There is a dark-mode toggle.
+A refreshed, searchable sidebar groups the tools and shows the active tool. Choose a tool, enter
+text or upload files, set any options, and select **Run tool** to execute it. The UI does not run
+automatically as you type; this avoids repeated calls to AI providers while editing a prompt.
 
-It runs a small server **on your own machine only**: nothing is hosted. Regular tools process data
-locally; AI tools follow the provider and endpoint you select, as described in the AI section.
-Use the search box at the top of the sidebar to find any tool.
+The output panel includes **Copy** and, for generated files, **Download** controls. Image inputs
+and generated images can be previewed, multiple files are listed in upload order, and **Reset**
+clears the input and restores option defaults. The layout adapts to smaller screens, includes a
+dark-mode toggle, and links to the full docs site.
+
+It runs a small server bound to `127.0.0.1` on your own machine; nothing is hosted. Regular tools
+process data locally; AI tools follow the provider and endpoint you select, as described in the AI
+section. Use the search box at the top of the sidebar to find any tool.
 
 ---
 
@@ -1064,9 +1071,8 @@ tests/              pytest tests
 examples/           runnable tours and sample data
 ```
 
-To publish the source on GitHub and make `python -m pip install simplutils` available to everyone,
-follow **[PUBLISHING.md](PUBLISHING.md)**. The PyPI install command works after the first successful
-release; until then, install from the project folder with `python -m pip install -e .`.
+The package is available from [PyPI](https://pypi.org/project/simplutils/). For current usage
+guides, visit the [simplutils documentation site](https://simplutils.santhanakrishnan.dev).
 
 ## License
 
