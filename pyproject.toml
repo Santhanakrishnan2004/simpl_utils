@@ -9,6 +9,7 @@ description = "Developer utilities for Base64, hashing, JSON/YAML/CSV, JWT, PDFs
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
+authors = [{ name = "Santhana Krishnan" }]
 keywords = ["utilities", "ai", "llm", "base64", "pdf", "image", "json", "yaml", "jwt", "qr", "pii", "redaction", "cli", "toolbox"]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -45,7 +46,7 @@ path = "src/simplutils/__init__.py"
 packages = ["src/simplutils"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src", "tests", "examples", "README.md", "PUBLISHING.md", "LICENSE", "pyproject.toml"]
+include = ["src", "tests", "examples", "README.md", "LICENSE", "pyproject.toml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

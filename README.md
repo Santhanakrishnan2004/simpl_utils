@@ -12,13 +12,12 @@ one: they use local Ollama by default, or send the text to the remote endpoint y
 - Zero required dependencies (AI uses Python's standard library; image/PDF/YAML/QR/UI features are optional extras)
 - Friendly errors, typo suggestions, and a privacy-respecting log
 
-After the first PyPI release, install it with `python -m pip install simplutils`. See
-[PUBLISHING.md](PUBLISHING.md) to publish the source on GitHub and release the package to PyPI.
+Install the current release with `python -m pip install simplutils`. Browse the
+[simplutils documentation site](https://simplutils.santhanakrishnan.dev) for the full tool catalog,
+copy-ready CLI and Python examples, and interactive browser demos.
 
-This README includes a quick command example for every current utility. More detailed guides are
-planned for [simplutils.santhanakrishnan.dev](https://simplutils.santhanakrishnan.dev) (coming soon).
-AI/LLM tools include summarization, JSON extraction, and classification. Each has examples and
-provider/privacy notes below; the planned docs site will add more detailed guides.
+This README also includes quick examples for every current utility. AI/LLM tools include
+summarization, JSON extraction, and classification; their provider and privacy notes are below.
 
 ---
 
@@ -36,7 +35,7 @@ provider/privacy notes below; the planned docs site will add more detailed guide
 10. [PII redaction: what it does and doesn't do](#10-pii-redaction-what-it-does-and-doesnt-do)
 11. [Troubleshooting and FAQ](#11-troubleshooting-and-faq)
 12. [Extending: add your own tool](#12-extending-add-your-own-tool)
-13. [Development and releasing](#13-development-and-releasing)
+13. [Contributing and reporting issues](#13-contributing-and-reporting-issues)
 
 ---
 
@@ -1010,15 +1009,47 @@ Rules:
 
 ---
 
-## 13. Development and releasing
+## 13. Contributing and reporting issues
+
+The project is open source under the MIT license. Contributions, bug reports, and practical feature
+ideas are welcome.
+
+### Report a bug or request a feature
+
+Open an [issue on GitHub](https://github.com/Santhanakrishnan2004/simpl_utils/issues/new). Before
+creating one, search existing issues to avoid duplicates.
+
+- **Bug report:** include your OS, Python and simplutils versions, the command or API call, the
+  smallest input that reproduces the problem, what you expected, and what happened. Include the
+  complete error message, but remove API keys, passwords, personal information, and sensitive files.
+- **Feature request:** describe the task you want to accomplish, how you currently handle it, and
+  an example of the input and useful output. For AI tools, note the provider and model only—never
+  include credentials or private prompts.
+- **Security issue:** do not post credentials or exploitable details in a public issue. Use GitHub's
+  private vulnerability reporting for this repository if it is enabled.
+
+### Contribute a change
+
+1. Fork the repository and create a branch for your change.
+2. Set up a development environment and run the test suite:
 
 ```bash
-pip install -e ".[all,dev]"        # editable install with everything
-python -m pytest                   # run the tests
-python examples/library_tour.py    # try the examples
+python -m venv .venv
+python -m pip install -e ".[all,dev]"
+python -m pytest
+python examples/library_tour.py
 ```
 
-Project layout:
+3. Keep changes focused. For a new utility, follow the `@tool` pattern in `src/simplutils/tools/`,
+   register its module in `src/simplutils/tools/__init__.py`, add focused tests, and document its
+   CLI and Python usage in the README.
+4. Open a pull request against `main`. Explain the problem and solution, link any related issue, and
+   include the test results.
+
+For general usage help, see the [documentation site](https://simplutils.santhanakrishnan.dev).
+For package installation and optional extras, see [Install](#1-install).
+
+### Project layout
 
 ```text
 src/simplutils/
