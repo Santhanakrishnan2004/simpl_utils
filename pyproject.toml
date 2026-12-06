@@ -8,7 +8,7 @@ dynamic = ["version"]  # single source of truth: __version__ in src/simplutils/_
 description = "Developer utilities for Base64, hashing, JSON/YAML/CSV, JWT, PDFs, images, QR codes, PII redaction and opt-in AI summaries, JSON extraction and classification via Ollama or OpenAI-compatible APIs. Library, CLI, interactive menu and local web UI."
 readme = "README.md"
 requires-python = ">=3.9"
-license = { text = "MIT" }
+license = "MIT"
 keywords = ["utilities", "ai", "llm", "base64", "pdf", "image", "json", "yaml", "jwt", "qr", "pii", "redaction", "cli", "toolbox"]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -22,9 +22,11 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Homepage = "https://github.com/Santhanakrishnan2004/simpl_utils"
+Homepage = "https://simplutils.santhanakrishnan.dev"
+Documentation = "https://simplutils.santhanakrishnan.dev"
 Repository = "https://github.com/Santhanakrishnan2004/simpl_utils"
 Issues = "https://github.com/Santhanakrishnan2004/simpl_utils/issues"
+Changelog = "https://github.com/Santhanakrishnan2004/simpl_utils/releases"
 
 [project.optional-dependencies]
 ui = ["nicegui>=3.0"]
