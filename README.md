@@ -1,9 +1,6 @@
 # simplutils
 
-**All-in-one developer utilities in a single package:** Base64, hashing, JSON/YAML/CSV, JWT,
-regex, diff, PDF and image tools, QR codes, and PII redaction.
-Use it as a **Python library**, a **command-line tool**, a **step-by-step menu** (nothing to
-memorize), or a **local web page**.
+**All-in-one Python developer toolkit with 53 utilities, CLI, interactive menu and local web UI. Encoding, hashing, JSON, PDF, image processing, PII redaction and AI tools.**
 
 Most utilities run **offline on your own machine**. The AI tools make a request only when you run
 one: they use local Ollama by default, or send the text to the remote endpoint you select.
