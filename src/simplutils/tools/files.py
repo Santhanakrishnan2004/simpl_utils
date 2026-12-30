@@ -4,6 +4,7 @@ import binascii
 import re
 
 from ..registry import FileResult, ToolError, tool
+from .encoding import wrap_lines
 
 G = "Files ↔ Base64"
 
@@ -51,12 +52,12 @@ def _decode_b64(text: str) -> bytes:
 
 
 @tool("pdf-to-b64", "PDF → Base64", G)
-def pdf_to_b64(data: bytes, data_uri: bool = False) -> str:
+def pdf_to_b64(data: bytes, data_uri: bool = False, wrap: int = 0) -> str:
     """Encode a PDF file as Base64 (optionally as a data: URI)."""
     if not data.lstrip()[:5] == b"%PDF-":
         raise ToolError("this does not look like a PDF file")
     out = _b64(data)
-    return f"data:application/pdf;base64,{out}" if data_uri else out
+    return wrap_lines(f"data:application/pdf;base64,{out}" if data_uri else out, wrap)
 
 
 @tool("b64-to-pdf", "Base64 → PDF", G)
@@ -69,13 +70,13 @@ def b64_to_pdf(text: str) -> FileResult:
 
 
 @tool("image-to-b64", "Image → Base64", G)
-def image_to_b64(data: bytes, data_uri: bool = False) -> str:
+def image_to_b64(data: bytes, data_uri: bool = False, wrap: int = 0) -> str:
     """Encode an image (PNG, JPG, GIF, WebP, BMP, ICO, SVG) as Base64 or a data: URI."""
     kind = detect_image(data)
     if kind is None:
         raise ToolError("unrecognised image format (PNG, JPG, GIF, WebP, BMP, ICO, SVG supported)")
     out = _b64(data)
-    return f"data:{kind[0]};base64,{out}" if data_uri else out
+    return wrap_lines(f"data:{kind[0]};base64,{out}" if data_uri else out, wrap)
 
 
 @tool("b64-to-image", "Base64 → Image", G)

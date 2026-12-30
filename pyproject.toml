@@ -5,12 +5,12 @@ build-backend = "hatchling.build"
 [project]
 name = "simplutils"
 dynamic = ["version"]  # single source of truth: __version__ in src/simplutils/__init__.py
-description = "Developer utilities for Base64, hashing, JSON/YAML/CSV, JWT, PDFs, images, QR codes, PII redaction and opt-in AI summaries, JSON extraction and classification via Ollama or OpenAI-compatible APIs. Library, CLI, interactive menu and local web UI."
+description = "Developer utilities for Base64, hashing, JSON/YAML/CSV, JWT, PDFs, images, QR codes, PII redaction, text cleaning for RAG and opt-in AI summaries, JSON extraction and classification via Ollama or OpenAI-compatible APIs. Library, CLI, interactive menu and local web UI."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
 authors = [{ name = "Santhana Krishnan" }]
-keywords = ["utilities", "ai", "llm", "base64", "pdf", "image", "json", "yaml", "jwt", "qr", "pii", "redaction", "cli", "toolbox"]
+keywords = ["utilities", "ai", "llm", "base64", "pdf", "image", "json", "yaml", "jwt", "qr", "pii", "redaction", "rag", "text-cleaning", "cli", "toolbox"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Environment :: Console",

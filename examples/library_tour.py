@@ -45,6 +45,12 @@ print(eu.pii_scan(log_text).split("Details")[0])           # summary only
 print(eu.pii_redact(log_text).splitlines()[1])             # one redacted line
 print(eu.pii_redact("mail a@x.com, again a@x.com, and b@x.com", mode="hash"))
 
+# ------------------------------------------------------------------ cleaning text for RAG
+title("Clean")
+messy = "Contact  asha@corp.in or +91 98765 43210.\n\n\n\nThe docu-\nment is <b>DRAFT</b> only</p>"
+print(eu.clean(messy))                                        # tidy spacing only
+print(eu.clean(messy, preset="rag", remove="email,phone", words="draft", labels=True))
+
 # ------------------------------------------------------------------ time, JWT, generators
 title("Time, JWT, generators")
 print(eu.ts_to_date("1700000000"))

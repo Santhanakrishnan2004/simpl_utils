@@ -13,6 +13,11 @@ HELP = (
 )
 
 
+# Options the menu always asks for (besides required ones); tools not listed: just the first.
+_MAIN = {"map-search": ("action", "by", "query"), "clean": ("preset", "remove"),
+         "random-text": ("length", "charset"), "image-resize": ("width", "height", "scale")}
+
+
 def _clean_path(raw: str) -> str:
     return raw.strip().strip('"').strip("'")  # drag & drop adds quotes
 
@@ -147,8 +152,14 @@ class Menu:
         options: Dict[str, Any] = {}
         if t.params:
             self.say("\nOptions (just press Enter to accept the default):")
-            for p in t.params:
+            names = _MAIN.get(t.name, (t.params[0].name,))
+            main = [p for p in t.params if p.required or p.name in names]
+            rest = [p for p in t.params if p not in main]
+            for p in main:
                 options[p.name] = self._ask_option(p)
+            if rest and self.ask(f"More options ({len(rest)})? [y/N]: ").strip().lower() in ("y", "yes"):
+                for p in rest:
+                    options[p.name] = self._ask_option(p)
         result = t.run(data, **options)
         self._deliver(result)
 

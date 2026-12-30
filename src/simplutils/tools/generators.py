@@ -1,20 +1,33 @@
+import os
 import random
 import secrets
 import string
+import time
 import uuid
-from typing import Literal
+from typing import List, Literal
 
 from ..registry import ToolError, tool
 
 G = "Generators"
 
 
+def _uuid7() -> uuid.UUID:
+    n = int.from_bytes(os.urandom(10), "big")
+    value = (time.time_ns() // 1_000_000) << 80 | 7 << 76 | (n >> 68) << 64 | 2 << 62 | (n & ((1 << 62) - 1))
+    return uuid.UUID(int=value)
+
+
 @tool("uuid", "UUID Generator", G)
-def uuid_gen(count: int = 1) -> str:
-    """Generate random UUIDs (v4)."""
+def uuid_gen(count: int = 1, version: Literal["4", "7"] = "4", upper: bool = False,
+             no_hyphens: bool = False) -> str:
+    """Generate UUIDs: v4 (random) or v7 (sorts by creation time, good for database keys)."""
     if not 1 <= count <= 1000:
         raise ToolError("count must be 1-1000")
-    return "\n".join(str(uuid.uuid4()) for _ in range(count))
+    make = _uuid7 if version == "7" else uuid.uuid4
+    out = "\n".join(str(make()) for _ in range(count))
+    if no_hyphens:
+        out = out.replace("-", "")
+    return out.upper() if upper else out
 
 
 _CHARSETS = {
@@ -67,9 +80,22 @@ def random_text(
 
 
 @tool("password", "Password Generator", G)
-def password(length: int = 16, no_symbols: bool = False) -> str:
-    """Generate a cryptographically secure random password."""
+def password(length: int = 16, no_symbols: bool = False, count: int = 1, no_ambiguous: bool = False,
+             require_all: bool = False) -> str:
+    """Generate secure random passwords (no_ambiguous drops l, I, 1, O, 0; require_all uses every kind)."""
     if not 4 <= length <= 256:
         raise ToolError("length must be 4-256")
-    alphabet = string.ascii_letters + string.digits + ("" if no_symbols else "!@#$%^&*-_=+?")
-    return "".join(secrets.choice(alphabet) for _ in range(length))
+    if not 1 <= count <= 1000:
+        raise ToolError("count must be 1-1000")
+    groups = [string.ascii_lowercase, string.ascii_uppercase, string.digits]
+    if not no_symbols:
+        groups.append("!@#$%^&*-_=+?")
+    if no_ambiguous:
+        groups = ["".join(c for c in g if c not in "lI1O0|") for g in groups]
+    alphabet = "".join(groups)
+    out: List[str] = []
+    while len(out) < count:
+        p = "".join(secrets.choice(alphabet) for _ in range(length))
+        if not require_all or all(any(c in g for c in p) for g in groups):
+            out.append(p)
+    return "\n".join(out)

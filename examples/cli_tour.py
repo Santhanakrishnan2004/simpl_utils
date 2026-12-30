@@ -44,6 +44,7 @@ run("diff", d("notes_v1.txt"), d("notes_v2.txt"))
 run("pii-scan", "-f", d("server.log"))
 run("pii-redact", "-f", d("server.log"), "-o", o("server_clean.log"))
 run("pii-redact", "-f", d("server.log"), "--only", "email,phone", "--mode", "mask")
+run("clean", "Mail  asha@corp.in   now", "--remove", "email", "--labels")
 run("qr-text", "https://example.com")
 run("b64-encode", "oops", "--nope")          # a mistake in the options -> usage error
 run("b64encode", "typo in the command")      # a typo -> suggests the right command

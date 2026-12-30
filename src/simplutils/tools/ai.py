@@ -3,9 +3,7 @@ from __future__ import annotations
 
 import json
 import os
-import urllib.error
 import urllib.parse
-import urllib.request
 from typing import Any, Dict, Literal, Tuple
 
 from ..registry import ToolError, tool
@@ -76,6 +74,9 @@ def _chat(
     max_tokens: int,
     json_mode: bool = False,
 ) -> str:
+    import urllib.error  # imported here: slow to load and only the AI tools need them
+    import urllib.request
+
     _input_text(text)
     model, base_url = _configuration(provider, model, base_url, timeout, max_tokens)
     messages = [{"role": "system", "content": system}, {"role": "user", "content": text}]

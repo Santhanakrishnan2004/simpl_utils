@@ -80,15 +80,25 @@ def _result(data: bytes, key: str, stem: str) -> FileResult:
 
 
 @tool("image-convert", "Image Convert", G)
-def image_convert(data: bytes, to: Literal["png", "jpg", "webp", "bmp", "gif"] = "png", quality: int = 90) -> FileResult:
+def image_convert(data: bytes, to: Literal["png", "jpg", "webp", "bmp", "gif"] = "png", quality: int = 90,
+                  rotate: Literal[0, 90, 180, 270] = 0, flip: Literal["none", "horizontal", "vertical"] = "none",
+                  grayscale: bool = False) -> FileResult:
     """Convert an image to PNG, JPG, WebP, BMP or GIF (animated images keep only the first frame)."""
     _check_quality(quality)
     img, _ = _open(data)
+    if rotate:
+        img = img.rotate(-rotate, expand=True)  # clockwise
+    if flip != "none":
+        _, ImageOps = _pil()
+        img = ImageOps.mirror(img) if flip == "horizontal" else ImageOps.flip(img)
+    if grayscale:
+        img = img.convert("LA" if "A" in img.getbands() or "transparency" in img.info else "L")
     return _result(_encode(img, to, quality), to, "converted")
 
 
 @tool("image-resize", "Image Resize", G)
-def image_resize(data: bytes, width: int = 0, height: int = 0, scale: int = 0, exact: bool = False) -> FileResult:
+def image_resize(data: bytes, width: int = 0, height: int = 0, scale: int = 0, exact: bool = False,
+                 no_upscale: bool = False) -> FileResult:
     """Resize by width, height, or percent `scale`. Width+height fits inside the box (aspect kept) unless `exact`."""
     Image, _ = _pil()
     if min(width, height, scale) < 0:
@@ -111,6 +121,8 @@ def image_resize(data: bytes, width: int = 0, height: int = 0, scale: int = 0, e
         w, h = width, round(h0 * width / w0)
     else:
         w, h = round(w0 * height / h0), height
+    if no_upscale and (w > w0 or h > h0):
+        w, h = w0, h0
     w, h = max(w, 1), max(h, 1)
     if max(w, h) > MAX_SIDE:
         raise ToolError(f"result would be {w}x{h}; the limit is {MAX_SIDE}px per side")
@@ -119,15 +131,17 @@ def image_resize(data: bytes, width: int = 0, height: int = 0, scale: int = 0, e
 
 
 @tool("image-compress", "Image Compress", G)
-def image_compress(data: bytes, quality: int = 70, max_width: int = 0) -> FileResult:
+def image_compress(data: bytes, quality: int = 70, max_width: int = 0, max_height: int = 0) -> FileResult:
     """Shrink file size (JPG/WebP use `quality`; PNG is optimised losslessly). Optionally cap the width."""
     Image, _ = _pil()
     _check_quality(quality)
     img, key = _open(data)
     resized = False
-    if max_width and img.width > max_width:
-        h = max(round(img.height * max_width / img.width), 1)
-        img = img.resize((max_width, h), getattr(getattr(Image, "Resampling", Image), "LANCZOS"))
+    ratio = min(1.0, max_width / img.width if max_width > 0 else 1.0,
+                max_height / img.height if max_height > 0 else 1.0)
+    if ratio < 1:
+        size = (max(round(img.width * ratio), 1), max(round(img.height * ratio), 1))
+        img = img.resize(size, getattr(getattr(Image, "Resampling", Image), "LANCZOS"))
         resized = True
     out = _encode(img, key, quality)
     if len(out) >= len(data) and not resized:
@@ -151,10 +165,24 @@ def image_info(data: bytes) -> str:
     return "\n".join(lines)
 
 
+def _on_page(img, page_size: str):
+    """Centre the image on an A4 / Letter page (100 dpi), turning the page for wide images."""
+    Image, ImageOps = _pil()
+    w, h = {"a4": (827, 1169), "letter": (850, 1100)}[page_size]
+    if img.width > img.height:
+        w, h = h, w
+    fitted = ImageOps.contain(img.convert("RGB"), (w, h))
+    page = Image.new("RGB", (w, h), (255, 255, 255))
+    page.paste(fitted, ((w - fitted.width) // 2, (h - fitted.height) // 2))
+    return page
+
+
 @tool("image-to-pdf", "Images → PDF", G)
-def image_to_pdf(files: List[bytes]) -> FileResult:
+def image_to_pdf(files: List[bytes], page_size: Literal["image", "a4", "letter"] = "image") -> FileResult:
     """Combine one or more images into a single PDF (one image per page, in the order given)."""
     pages = [_flatten(_open(f)[0]) for f in files]
+    if page_size != "image":
+        pages = [_on_page(p, page_size) for p in pages]
     buf = io.BytesIO()
     try:
         pages[0].save(buf, "PDF", save_all=True, append_images=pages[1:], resolution=100.0)

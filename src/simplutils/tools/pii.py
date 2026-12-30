@@ -6,6 +6,7 @@ common cases but is NOT a guarantee - always review before sharing sensitive tex
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 import re
 import secrets
@@ -94,7 +95,7 @@ _DETECTORS: List[Tuple[str, "re.Pattern[str]", int, Optional[Callable[[str], boo
     ("aadhaar", re.compile(r"(?<!\d)[2-9]\d{3}[ -]?\d{4}[ -]?\d{4}(?!\d)"), 0, verhoeff_ok),
     ("ssn", re.compile(r"\b(?!000|666|9\d\d)\d{3}-(?!00)\d{2}-(?!0000)\d{4}\b"), 0, None),
     ("pan", re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b"), 0, None),
-    ("email", re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}"), 0, None),
+    ("email", re.compile(r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}"), 0, None),
     # not part of a longer dotted number (version strings like 1.2.3.4.5)
     ("ip-address", re.compile(
         r"(?<![\w.])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?!\w|\.\d)"), 0, None),
@@ -105,6 +106,31 @@ _DETECTORS: List[Tuple[str, "re.Pattern[str]", int, Optional[Callable[[str], boo
 ]
 
 KINDS: List[str] = [d[0] for d in _DETECTORS]
+
+# A cheap substring every match must contain: without it the regex is not run at all (much faster).
+_NEEDS = {
+    "private-key": ("PRIVATE KEY",), "aws-key": ("AKIA", "ASIA"), "github-token": ("gh",),
+    "slack-token": ("xox",), "google-api-key": ("AIza",), "jwt": ("eyJ",), "bearer-token": ("Bearer",),
+    "url-password": ("://",), "email": ("@",), "ssn": ("-",), "ip-address": (".",),
+}
+_PASSWORD_WORDS = ("password", "passwd", "pwd", "secret", "api", "token")
+_DIGIT_KINDS = {"credit-card", "iban", "aadhaar", "ssn", "pan", "ip-address", "phone"}
+_DIGIT = re.compile(r"\d")
+
+
+def _candidates(text: str):
+    """The detectors worth running on this text."""
+    has_digit = _DIGIT.search(text) is not None
+    lower = text.lower()
+    for d in _DETECTORS:
+        kind = d[0]
+        if kind in _DIGIT_KINDS and not has_digit:
+            continue
+        if kind == "password" and not any(w in lower for w in _PASSWORD_WORDS):
+            continue
+        if kind in _NEEDS and not any(n in text for n in _NEEDS[kind]):
+            continue
+        yield d
 _FULL_MASK = {"private-key", "aws-key", "github-token", "slack-token", "google-api-key", "jwt",
               "bearer-token", "url-password", "password"}  # secrets are never partially revealed
 
@@ -118,7 +144,7 @@ def detect(text: str, kinds: Optional[Set[str]] = None) -> List[Finding]:
     """
     taken = bytearray(len(text))
     found: List[Finding] = []
-    for kind, rx, group, check in _DETECTORS:
+    for kind, rx, group, check in _candidates(text):
         report = kinds is None or kind in kinds
         for m in rx.finditer(text):
             s, e = m.span(group)
@@ -167,7 +193,8 @@ def _log_summary(action: str, findings: List[Finding]) -> None:
 
 
 @tool("pii-redact", "PII Redact", G)
-def pii_redact(text: str, mode: Literal["label", "mask", "hash"] = "label", only: str = "", exclude: str = "") -> str:
+def pii_redact(text: str, mode: Literal["label", "mask", "hash"] = "label", only: str = "", exclude: str = "",
+               replace_with: str = "") -> str:
     """Replace emails, phones, cards, IDs, API keys and passwords with safe placeholders (runs offline)."""
     findings = detect(text, _parse_kinds(only, exclude))
     _log_summary("pii-redact", findings)
@@ -175,7 +202,7 @@ def pii_redact(text: str, mode: Literal["label", "mask", "hash"] = "label", only
     out, pos = [], 0
     for f in findings:
         out.append(text[pos:f.start])
-        out.append(_replacement(f, mode, salt))
+        out.append(replace_with or _replacement(f, mode, salt))
         pos = f.end
     out.append(text[pos:])
     return "".join(out)
@@ -187,18 +214,22 @@ def _preview(v: str) -> str:
 
 
 @tool("pii-scan", "PII Scan (report)", G)
-def pii_scan(text: str, only: str = "", exclude: str = "") -> str:
+def pii_scan(text: str, only: str = "", exclude: str = "", as_json: bool = False) -> str:
     """Report what personal data / secrets the text seems to contain, without printing the values."""
     findings = detect(text, _parse_kinds(only, exclude))
     _log_summary("pii-scan", findings)
+    if as_json:  # positions and types only, never the values
+        return json.dumps([{"type": f.kind, "start": f.start, "end": f.end} for f in findings])
     if not findings:
         return "Nothing detected. (Checks are heuristic - this is not a guarantee.)"
     counts = Counter(f.kind for f in findings)
     lines = [f"Found {len(findings)} potential item(s) of {len(counts)} type(s)", "", "Summary"]
     lines += [f"  {k:<15} {n}" for k, n in counts.most_common()]
     lines += ["", "Details (values are hidden)"]
+    line_no, seen = 1, 0
     for f in findings[:500]:
-        line_no = text.count("\n", 0, f.start) + 1
+        line_no += text.count("\n", seen, f.start)  # count only the new part
+        seen = f.start
         lines.append(f"  line {line_no:<5} {f.kind:<15} {_preview(f.value)}")
     if len(findings) > 500:
         lines.append(f"  ... {len(findings) - 500} more")

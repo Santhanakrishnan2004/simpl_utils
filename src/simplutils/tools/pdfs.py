@@ -1,7 +1,7 @@
 """PDF tools (need pypdf: pip install simplutils[files])."""
 import io
 import zipfile
-from typing import List
+from typing import List, Literal
 
 from ..registry import FileResult, ToolError, tool
 
@@ -73,33 +73,40 @@ def pdf_merge(files: List[bytes]) -> FileResult:
 
 
 @tool("pdf-extract", "PDF Extract Pages", G)
-def pdf_extract(data: bytes, pages: str) -> FileResult:
+def pdf_extract(data: bytes, pages: str, rotate: Literal[0, 90, 180, 270] = 0) -> FileResult:
     """Keep only the given pages, e.g. --pages 1-3,5,8- (order and repeats are respected)."""
     r = _reader(data)
     writer = _pypdf().PdfWriter()
     for i in parse_pages(pages, len(r.pages)):
-        writer.add_page(r.pages[i])
+        page = writer.add_page(r.pages[i])
+        if rotate:
+            page.rotate(rotate)
     return FileResult(_write(writer), "extracted.pdf", "application/pdf")
 
 
 @tool("pdf-split", "PDF Split", G)
-def pdf_split(data: bytes) -> FileResult:
-    """Split a PDF into one file per page, delivered as a ZIP."""
+def pdf_split(data: bytes, every: int = 1) -> FileResult:
+    """Split a PDF into one file per page (or per `every` pages), delivered as a ZIP."""
+    if every < 1:
+        raise ToolError("every must be at least 1")
     r = _reader(data)
     n = len(r.pages)
-    width = max(len(str(n)), 2)
+    parts = -(-n // every)
+    width = max(len(str(parts)), 2)
     pypdf = _pypdf()
+    label = "page" if every == 1 else "part"
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-        for i, page in enumerate(r.pages, 1):
+        for i in range(parts):
             w = pypdf.PdfWriter()
-            w.add_page(page)
-            z.writestr(f"page_{i:0{width}d}.pdf", _write(w))
+            for j in range(i * every, min((i + 1) * every, n)):
+                w.add_page(r.pages[j])
+            z.writestr(f"{label}_{i + 1:0{width}d}.pdf", _write(w))
     return FileResult(buf.getvalue(), "split.zip", "application/zip")
 
 
 @tool("pdf-text", "PDF → Text", G)
-def pdf_text(data: bytes, pages: str = "") -> str:
+def pdf_text(data: bytes, pages: str = "", no_markers: bool = False) -> str:
     """Extract text from a PDF (all pages, or e.g. --pages 1-3). Scanned PDFs have no text layer."""
     r = _reader(data)
     idx = parse_pages(pages, len(r.pages)) if pages else range(len(r.pages))
@@ -110,8 +117,11 @@ def pdf_text(data: bytes, pages: str = "") -> str:
         except Exception as e:
             txt = f"(could not extract: {e})"
         parts.append(f"--- page {i + 1} ---\n{txt}")
+    empty = not any(p.split("\n", 1)[1].strip() for p in parts)
+    if no_markers:
+        parts = [p.split("\n", 1)[1] for p in parts]
     out = "\n\n".join(parts)
-    if not any(p.split("\n", 1)[1].strip() for p in parts if "\n" in p):
+    if empty:
         out += "\n\n(no text found - this may be a scanned PDF)"
     return out
 

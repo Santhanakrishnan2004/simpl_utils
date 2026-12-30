@@ -9,6 +9,7 @@ from .registry import TOOLS, FileResult, Tool, ToolError, groups, load_all
 load_all()
 
 from .tools.ai import ai_classify, ai_extract_json, ai_summarize  # noqa: E402
+from .tools.clean import clean  # noqa: E402
 from .tools.encoding import (  # noqa: E402
     b64_decode, b64_encode, hex_decode, hex_encode,
     html_escape, html_unescape, url_decode, url_encode,
@@ -31,4 +32,4 @@ from .tools.jwt import jwt_decode  # noqa: E402
 from .tools.text import case_convert, count, slugify  # noqa: E402
 from .tools.timetools import date_to_ts, now, ts_to_date  # noqa: E402
 
-__version__ = "0.1.1"
+__version__ = "0.2.0"

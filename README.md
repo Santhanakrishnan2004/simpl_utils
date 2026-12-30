@@ -9,7 +9,7 @@
 From encoding and hashing to PDF processing, image manipulation, data conversion, PII redaction, and AI-powered text processing — everything is accessible through one consistent interface.
 
 <p align="center">
-  <strong>53 utilities · 16 groups · 4 ways to use · Local-first</strong>
+  <strong>54 utilities · 16 groups · 4 ways to use · Local-first</strong>
 </p>
 
 ---
@@ -85,13 +85,13 @@ Opens a local web interface at `http://localhost:8080`.
 | Image Processing | Resize, compress, convert, inspect |
 | PDF Tools | Merge, split, extract pages, inspect, extract text |
 | Privacy | PII scanning, redaction, sensitive data detection |
-| Text Processing | Regex, case conversion, slugify, diff, word count |
+| Text Processing | [Cleaning for RAG](#clean-text-for-rag), regex, case conversion, slugify, diff, word count |
 | Generators | UUID, secure passwords, random text |
 | Time | Timestamp conversion, date conversion, current time |
 | QR Codes | Generate QR codes and display them in the terminal |
 | AI / LLM | Summarization, structured JSON extraction, classification |
 
-**53 utilities across 16 groups.**
+**54 utilities across 16 groups.**
 
 See the complete command reference and examples in the [documentation](https://simplutils.santhanakrishnan.dev).
 
@@ -151,7 +151,7 @@ The interactive menu provides a guided experience.
 - Search tools by name or keyword.
 - Select tools using numbers or text.
 - Enter input step by step.
-- View available options and their defaults.
+- Set the main option, or answer `y` to "More options?" for the rest.
 - Drag and drop file paths into the terminal.
 - Save generated results to files.
 
@@ -377,7 +377,131 @@ Available redaction modes:
 
 ---
 
+## Clean text for RAG
+
+`clean` prepares text before you chunk, embed or send it to a model. It runs offline.
+
+```python
+from simplutils import clean
+
+clean(text)                                      # normal: tidy spacing, drop invisible characters
+clean(text, preset="rag")                        # also repair PDF / web extraction noise
+clean(text, remove="email,phone,card")           # delete those things
+clean(text, remove=["pii", "url"], labels=True)  # leave [EMAIL], [PHONE], [URL] behind
+clean(text, words="confidential,internal only")  # delete words or phrases
+```
+
+```bash
+simplutils clean -f report.txt --preset rag -o report_clean.txt
+simplutils clean "Mail asha@corp.in now" --remove email --labels      # Mail [EMAIL] now
+```
+
+**Presets**
+
+| `preset` | What happens |
+|---|---|
+| `normal` (default) | Unicode and line endings normalised, invisible and control characters dropped, repeated spaces and blank lines collapsed. Indentation and words are kept |
+| `rag` | `normal`, plus: HTML removed, page markers, page numbers and divider lines dropped, repeated page headers/footers dropped (3+ pages), words split by a line-end hyphen rejoined, wrapped lines joined into paragraphs, curly quotes and dashes made plain |
+| `none` | No layout changes; only what you ask for with the options below |
+
+**Options**
+
+| Option | Meaning |
+|---|---|
+| `remove` | Comma list or Python list: `email`, `phone`, `card`, `ip`, `url`, `number`, `emoji`, `punctuation`, `html`, `markdown`, `aadhaar`, `pan`, `ssn`, `iban`, `password`, `secrets` (keys, tokens, passwords), `pii` (everything [`pii-types`](#pii-detection-and-redaction) lists) |
+| `words` | Words or phrases to delete. Whole words only, any case (`draft` leaves `drafting`) |
+| `labels` | Leave `[EMAIL]`, `[PHONE]`, `[WORD]`, ... where something was removed |
+| `replace_with` | Put your own text there instead (takes priority over `labels`) |
+| `lowercase` | Lowercase the text |
+| `dedupe` | Drop repeated paragraphs and repeated consecutive lines |
+| `one_line` | Return everything on one line |
+| `skip` | Turn off preset steps: `headers`, `html`, `hyphens`, `pages`, `quotes`, `spaces`, `unicode`, `unwrap` |
+
+On the command line, use dashes: `--replace-with`, `--one-line`.
+
+**Cleaning a PDF for a vector store**
+
+```python
+from pathlib import Path
+from simplutils import clean, pdf_text
+
+raw = pdf_text(Path("handbook.pdf").read_bytes())
+text = clean(raw, preset="rag", remove="pii", labels=True, dedupe=True)
+chunks = [p for p in text.split("\n\n") if p]     # or pass `text` to your own chunker
+```
+
+**Good to know**
+
+- Fenced code blocks keep their layout; things you ask to remove are still removed inside them.
+- Removing personal data uses the same checks as `pii-redact`, so it is **not a guarantee**. Phone
+  formats are mainly India, US/Canada and `+` international; card numbers must pass the Luhn check.
+- `rag` makes judgement calls. A real hyphen at a line end (`well-` / `known`) is joined as
+  `wellknown`, and Unicode compatibility forms change (`x²` becomes `x2`). Use `skip` to turn a step off.
+
+---
+
+## More options (new in 0.2.0)
+
+All are off by default, so existing commands and code behave as before. In Python use underscores
+(`no_padding=True`); on the command line use dashes (`--no-padding`).
+
+| Tool | Options |
+|---|---|
+| `b64-encode` | `no_padding`, `wrap` (line width) |
+| `url-encode` | `safe` (characters to leave alone) |
+| `hex-encode` | `upper`, `sep`. `hex-decode` now accepts `0x` and `:` `-` `,` separators |
+| `html-escape` | `ascii_only` |
+| `hash`, `hmac` | `encoding` (`hex`, `base64`), `upper`, `verify` (prints `match` / `no match`); algorithms add SHA-224/384, SHA-3 and BLAKE2 |
+| `json-format`, `json-minify` | `from_lines` (read JSON Lines), `ascii_only`; minify also has `sort_keys`, `to_lines` |
+| `json-to-yaml` | `sort_keys`, `indent` |
+| `yaml-to-json` | `sort_keys`, `minify` |
+| `json-to-csv` | `delimiter`, `columns`, `no_header` |
+| `csv-to-json` | `indent`, `lines` (JSON Lines), `columns` |
+| `uuid` | `version` (`4`, or time-sortable `7`), `upper`, `no_hyphens` |
+| `password` | `count`, `no_ambiguous`, `require_all` |
+| `ts-to-date`, `now` | `tz` (`+05:30`, `local`, `Asia/Kolkata`), `fmt` (`%d/%m/%Y`) |
+| `date-to-ts` | `tz` for dates without a zone |
+| `regex-test` | `show` (`report`, `matches`, `json`), `limit` |
+| `regex-replace` | `count` |
+| `case-convert` | `lines`; styles add `sentence`, `dot`, `path` |
+| `slugify` | `separator`, `max_length`, `keep_unicode` |
+| `count` | `detailed`, `top` (most frequent words) |
+| `diff` | `ignore_case`, `ignore_blank_lines`, `summary` |
+| `json-diff` | `ignore` (keys), `ignore_order`, `summary` |
+| `jwt-decode` | `key` (checks HS256/384/512 signatures) |
+| `pii-redact` | `replace_with` |
+| `pii-scan` | `as_json` |
+| `qr-generate` | `dark`, `light`, `border` |
+| `pdf-to-b64`, `image-to-b64` | `wrap` |
+| `pdf-split` | `every` (pages per file) |
+| `pdf-extract` | `rotate` |
+| `pdf-text` | `no_markers` |
+| `image-convert` | `rotate`, `flip`, `grayscale` |
+| `image-resize` | `no_upscale` |
+| `image-compress` | `max_height` |
+| `image-to-pdf` | `page_size` (`image`, `a4`, `letter`) |
+
+```bash
+simplutils hash "hello" --verify 2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824   # match
+simplutils uuid --version 7 --count 3
+simplutils now --tz +05:30 --fmt "%d %b %Y %H:%M"
+simplutils csv-to-json -f people.csv --lines
+simplutils json-diff old.json new.json --ignore updated_at --ignore-order
+simplutils count -f essay.txt --detailed --top 10
+```
+
+Named time zones such as `Asia/Kolkata` need `pip install tzdata` on Windows.
+
+---
+
 ## Real-world workflows
+
+### Prepare documents for RAG
+
+```bash
+simplutils pdf-text manual.pdf -o raw.txt
+simplutils clean -f raw.txt --preset rag --remove pii --labels -o clean.txt
+```
 
 ### Clean application logs before sharing
 

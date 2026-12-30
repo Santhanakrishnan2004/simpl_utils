@@ -1,6 +1,7 @@
 import io
 import json
 import urllib.error
+import urllib.request
 from unittest.mock import patch
 
 import pytest
@@ -27,7 +28,7 @@ def _clear_ai_environment(monkeypatch):
 def test_ai_summarize_calls_ollama_by_default(monkeypatch):
     _clear_ai_environment(monkeypatch)
     with patch(
-        "simplutils.tools.ai.urllib.request.urlopen",
+        "urllib.request.urlopen",
         return_value=_response({"message": {"content": "A concise summary."}}),
     ) as urlopen:
         result = simplutils.ai_summarize("Long source text")
@@ -44,7 +45,7 @@ def test_ai_summarize_calls_ollama_by_default(monkeypatch):
 def test_ai_tool_is_available_in_cli(monkeypatch, capsys):
     _clear_ai_environment(monkeypatch)
     with patch(
-        "simplutils.tools.ai.urllib.request.urlopen",
+        "urllib.request.urlopen",
         return_value=_response({"message": {"content": "CLI summary."}}),
     ):
         assert main(["ai-summarize", "Some input text"]) == 0
@@ -57,7 +58,7 @@ def test_ai_extract_json_uses_openai_compatible_api(monkeypatch):
     response = _response({
         "choices": [{"message": {"content": '{"name":"Ada","age":37}'}}],
     })
-    with patch("simplutils.tools.ai.urllib.request.urlopen", return_value=response) as urlopen:
+    with patch("urllib.request.urlopen", return_value=response) as urlopen:
         result = simplutils.ai_extract_json(
             "Ada is 37.", fields="name, age", provider="openai", model="test-model",
             base_url="https://api.example/v1",
@@ -77,7 +78,7 @@ def test_ai_classify_rejects_unrequested_label(monkeypatch):
     response = _response({
         "message": {"content": '{"label":"uncertain"}'},
     })
-    with patch("simplutils.tools.ai.urllib.request.urlopen", return_value=response):
+    with patch("urllib.request.urlopen", return_value=response):
         with pytest.raises(ToolError, match="requested labels"):
             simplutils.ai_classify("It might be good.", labels="positive, negative")
 
@@ -103,7 +104,7 @@ def test_ai_http_errors_are_reported_without_response_body(monkeypatch):
     error = urllib.error.HTTPError(
         "http://localhost:11434/api/chat", 429, "Too Many Requests", {}, io.BytesIO(b"private")
     )
-    with patch("simplutils.tools.ai.urllib.request.urlopen", side_effect=error):
+    with patch("urllib.request.urlopen", side_effect=error):
         with pytest.raises(ToolError, match="HTTP 429") as caught:
             simplutils.ai_summarize("source")
     assert "private" not in str(caught.value)
@@ -113,7 +114,7 @@ def test_ai_tool_logs_metadata_without_prompt_or_model(monkeypatch):
     _clear_ai_environment(monkeypatch)
     setup_logging()
     with patch(
-        "simplutils.tools.ai.urllib.request.urlopen",
+        "urllib.request.urlopen",
         return_value=_response({"message": {"content": "Summary."}}),
     ):
         simplutils.TOOLS["ai-summarize"].run(
